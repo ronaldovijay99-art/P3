@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday!</title>
+    <style>
+        :root {
+            --primary: #ff4d6d;
+            --bg: #000;
+        }
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', sans-serif; overflow: hidden; background: var(--bg); color: white; }
+        
+        .screen { display: none; height: 100vh; width: 100vw; flex-direction: column; align-items: center; justify-content: center; position: absolute; text-align: center; }
+        .active { display: flex; }
+
+        /* 1. Login Page */
+        #login-page { background: #1a1a1a; }
+        input { padding: 12px; border-radius: 8px; border: none; margin: 10px; width: 200px; font-size: 16px; }
+        button { padding: 10px 20px; background: var(--primary); border: none; color: white; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        /* 2. Fireworks & 3. Photo Memories */
+        canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+        #firework-text { font-size: 3rem; font-weight: bold; z-index: 2; opacity: 0; transition: opacity 2s; color: gold; text-shadow: 0 0 10px orange; }
+        #photo-container { z-index: 3; width: 80%; height: 60%; position: relative; display: none; }
+        .memory-photo { width: 100%; height: 100%; object-fit: cover; border: 5px solid white; position: absolute; border-radius: 10px; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+
+        /* 4. Envelope */
+        .envelope-wrapper { position: relative; cursor: pointer; transition: 0.5s; }
+        .envelope { width: 200px; height: 130px; background: #d14949; position: relative; }
+        .envelope::before { content: ""; position: absolute; top: 0; left: 0; border-left: 100px solid transparent; border-right: 100px solid transparent; border-top: 70px solid #a43a3a; transition: 0.5s; z-index: 4; transform-origin: top; }
+        .open-env::before { transform: rotateX(180deg); }
+        .letter { position: absolute; bottom: 0; left: 10px; right: 10px; height: 110px; background: white; color: #333; padding: 10px; z-index: 2; transition: 0.5s; transform: translateY(0); }
+        .open-env .letter { transform: translateY(-80px); height: 180px; z-index: 5; }
+        
+        /* Hearts Shower */
+        .heart { position: fixed; color: var(--primary); font-size: 20px; pointer-events: none; animation: fall linear forwards; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="screen active">
+        <h2>Enter Access Key</h2>
+        <input type="password" id="password" placeholder="Password is 'birthday'">
+        <button onclick="checkPassword()">Open Card</button>
+    </div>
+
+    <div id="firework-page" class="screen">
+        <canvas id="canvas"></canvas>
+        <h1 id="firework-text">Happy Birthday!</h1>
+        <div id="photo-container">
+            <img src="https://via.placeholder.com/300x400?text=Memory+1" class="memory-photo">
+            <img src="https://via.placeholder.com/300x400?text=Memory+2" class="memory-photo">
+            <img src="https://via.placeholder.com/300x400?text=Memory+3" class="memory-photo">
+            <button id="next-btn" style="position: absolute; bottom: -60px; left: 50%; transform: translateX(-50%); display:none;" onclick="showNextPhoto()">Next Memory</button>
+        </div>
+    </div>
+
+    <div id="final-page" class="screen">
+        <div class="envelope-wrapper" id="env-wrap" onclick="openEnvelope()">
+            <div class="envelope">
+                <div class="letter">
+                    <h3 style="margin:0">Dearest You,</h3>
+                    <p style="font-size: 14px;">May your day be as beautiful as your smile. You deserve the world!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Logic for sequence
+    function checkPassword() {
+        if(document.getElementById('password').value === 'birthday') {
+            document.getElementById('login-page').classList.remove('active');
+            document.getElementById('firework-page').classList.add('active');
+            startFireworks();
+        } else { alert("Wrong password!"); }
+    }
+
+    // Firework Logic
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    function startFireworks() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let particles = [];
+        
+        function createParticle() {
+            return {
+                x: Math.random() * canvas.width,
+                y: canvas.height,
+                vx: Math.random() * 4 - 2,
+                vy: Math.random() * -10 - 5,
+                color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                size: Math.random() * 3 + 1
+            };
+        }
+
+        let count = 0;
+        const interval = setInterval(() => {
+            ctx.fillStyle = 'rgba(0,0,0,0.1)';
+            ctx.fillRect(0,0,canvas.width, canvas.height);
+            particles.push(createParticle());
+            particles.forEach((p, i) => {
+                p.x += p.vx; p.y += p.vy; p.vy += 0.1;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                if(p.y > canvas.height) particles.splice(i, 1);
+            });
+            count++;
+            if(count > 100) {
+                document.getElementById('firework-text').style.opacity = 1;
+            }
+            if(count > 200) {
+                clearInterval(interval);
+                showPhotos();
+            }
+        }, 30);
+    }
+
+    // Photo Gallery Logic
+    let currentPhoto = 0;
+    const photos = document.querySelectorAll('.memory-photo');
+    function showPhotos() {
+        document.getElementById('firework-text').style.display = 'none';
+        document.getElementById('photo-container').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+        photos[0].style.display = 'block';
+    }
+
+    function showNextPhoto() {
+        photos[currentPhoto].style.display = 'none';
+        currentPhoto++;
+        if(currentPhoto < photos.length) {
+            photos[currentPhoto].style.display = 'block';
+        } else {
+            document.getElementById('firework-page').classList.remove('active');
+            document.getElementById('final-page').classList.add('active');
+        }
+    }
+
+    // Envelope & Hearts Logic
+    function openEnvelope() {
+        document.getElementById('env-wrap').classList.add('open-env');
+        setInterval(createHeart, 300);
+    }
+
+    function createHeart() {
+        const heart = document.createElement('div');
+        heart.innerHTML = '❤️';
+        heart.classList.add('heart');
+        heart.style.left = Math.random() * 100 + 'vw';
+        heart.style.top = '-20px';
+        heart.style.duration = (Math.random() * 3 + 2) + 's';
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 5000);
+    }
+</script>
+</body>
+</html>
